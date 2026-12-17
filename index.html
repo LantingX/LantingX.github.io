@@ -1,0 +1,615 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>20人团名单 · Albion Online</title>
+<!--
+================================================================
+  改内容只需要动下面 <script> 里的 CONFIG（第 300 行左右）
+  · title / subtitle      页面标题
+  · groups[].name/size    分组名、该组人数
+  · groups[].slots[]      每个位置的 weapon（武器）、note（备注）、tag（带/穿）
+  · 想加图标：给某个 slot 加 icon: '图片地址'
+  改完保存，刷新浏览器即可生效。
+================================================================
+-->
+<style>
+  :root{
+    --bg:#0d1015;
+    --panel:rgba(255,255,255,.035);
+    --panel-2:rgba(255,255,255,.055);
+    --line:rgba(255,255,255,.08);
+    --line-2:rgba(255,255,255,.14);
+    --txt:#e8ecf1;
+    --muted:#8b95a5;
+    --gold:#d8ab53;
+    --tank:#d8ab53;
+    --dps:#cf6a5c;
+    --support:#6c9fd4;
+    --healer:#77bd8b;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%}
+  body{
+    background:
+      radial-gradient(900px 500px at 12% -8%, rgba(216,171,83,.10), transparent 60%),
+      radial-gradient(800px 480px at 88% 0%, rgba(108,159,212,.09), transparent 60%),
+      var(--bg);
+    color:var(--txt);
+    font-family:"Inter","Noto Sans SC","PingFang SC","Microsoft YaHei",system-ui,-apple-system,sans-serif;
+    -webkit-font-smoothing:antialiased;
+    min-height:100vh;
+    padding-bottom:48px;
+  }
+
+  /* ---------- 顶部 ---------- */
+  header{
+    position:sticky; top:0; z-index:30;
+    backdrop-filter:blur(14px);
+    background:rgba(13,16,21,.82);
+    border-bottom:1px solid var(--line);
+  }
+  .head-inner{max-width:1180px;margin:0 auto;padding:14px 20px;display:flex;align-items:center;gap:18px;flex-wrap:wrap}
+  .brand{display:flex;flex-direction:column;gap:2px;min-width:0}
+  .brand h1{font-size:18px;font-weight:650;letter-spacing:.02em;display:flex;align-items:center;gap:9px}
+  .dot{width:7px;height:7px;border-radius:50%;background:var(--gold);box-shadow:0 0 12px var(--gold)}
+  .brand p{font-size:11.5px;color:var(--muted);letter-spacing:.09em;text-transform:uppercase}
+  .head-right{margin-left:auto;display:flex;align-items:center;gap:14px}
+  .seated{display:flex;align-items:baseline;gap:5px;font-variant-numeric:tabular-nums}
+  .seated b{font-size:21px;font-weight:650;color:var(--gold)}
+  .seated span{font-size:12px;color:var(--muted)}
+  .sync{display:flex;align-items:center;gap:6px;font-size:11.5px;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:5px 11px;white-space:nowrap}
+  .sync i{width:6px;height:6px;border-radius:50%;background:#5b6472;display:block}
+  .sync.on i{background:#6ec97e;box-shadow:0 0 8px #6ec97e}
+  .btn{
+    font:inherit;font-size:12.5px;color:var(--txt);cursor:pointer;
+    background:var(--panel-2);border:1px solid var(--line-2);border-radius:9px;
+    padding:7px 13px;transition:.16s;display:inline-flex;align-items:center;gap:6px;
+  }
+  .btn:hover{background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.24)}
+  .btn.primary{background:var(--gold);border-color:var(--gold);color:#1a1408;font-weight:600}
+  .btn.primary:hover{filter:brightness(1.08)}
+  .btn.ghost{background:transparent}
+  .btn:disabled{opacity:.5;cursor:not-allowed}
+
+  /* ---------- 进度条 ---------- */
+  .bar-wrap{max-width:1180px;margin:0 auto;padding:0 20px}
+  .bar{height:3px;background:rgba(255,255,255,.07);border-radius:99px;overflow:hidden;margin-top:-1px}
+  .bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--gold),#f0cf8a);transition:width .35s}
+
+  /* ---------- 主体 ---------- */
+  main{max-width:1180px;margin:0 auto;padding:26px 20px 0}
+  .toolbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:22px}
+  .tab{
+    font:inherit;font-size:12.5px;cursor:pointer;color:var(--muted);
+    background:transparent;border:1px solid var(--line);border-radius:999px;
+    padding:6px 14px;transition:.16s;display:inline-flex;align-items:center;gap:7px;
+  }
+  .tab:hover{color:var(--txt);border-color:var(--line-2)}
+  .tab.active{color:#1a1408;background:var(--gold);border-color:var(--gold);font-weight:600}
+  .tab b{font-variant-numeric:tabular-nums;font-weight:600}
+
+  .group{margin-bottom:26px}
+  .group-head{display:flex;align-items:center;gap:10px;margin-bottom:11px}
+  .group-head h2{font-size:13.5px;font-weight:650;letter-spacing:.06em}
+  .group-head .pill{font-size:11px;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:2px 9px;font-variant-numeric:tabular-nums}
+  .group-head .rule{flex:1;height:1px;background:linear-gradient(90deg,var(--line-2),transparent)}
+
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(258px,1fr));gap:9px}
+  .slot{
+    position:relative;display:flex;align-items:center;gap:12px;
+    padding:12px 13px;border-radius:12px;cursor:pointer;text-align:left;
+    background:var(--panel);border:1px solid var(--line);
+    transition:background .16s,border-color .16s,transform .16s;
+    font:inherit;color:inherit;width:100%;overflow:hidden;
+  }
+  .slot::before{content:"";position:absolute;left:0;top:0;bottom:0;width:2px;background:var(--accent,var(--gold));opacity:.55}
+  .slot:hover{background:var(--panel-2);border-color:var(--line-2);transform:translateY(-1px)}
+  .slot.empty:hover{border-color:rgba(216,171,83,.45)}
+  .num{
+    width:30px;height:30px;flex:0 0 auto;border-radius:8px;
+    display:flex;align-items:center;justify-content:center;
+    font-size:11.5px;font-weight:650;font-variant-numeric:tabular-nums;
+    color:var(--accent);background:rgba(255,255,255,.05);border:1px solid var(--line);
+  }
+  .info{display:flex;flex-direction:column;gap:3px;min-width:0;flex:1}
+  .weapon{font-size:13.5px;font-weight:550;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .meta{display:flex;align-items:center;gap:6px;font-size:11px;color:var(--muted);min-width:0}
+  .tag{
+    font-size:10px;letter-spacing:.04em;padding:1px 6px;border-radius:4px;
+    background:rgba(255,255,255,.07);color:var(--muted);flex:0 0 auto;
+  }
+  .tag.bring{background:rgba(216,171,83,.16);color:#e3c076}
+  .meta em{font-style:normal;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .status{flex:0 0 auto;text-align:right;display:flex;flex-direction:column;gap:2px;align-items:flex-end}
+  .st-open{font-size:10.5px;letter-spacing:.12em;color:#5f6875;font-weight:600}
+  .st-name{font-size:13px;font-weight:600;color:#f0d59a;max-width:112px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .st-note{font-size:10.5px;color:var(--muted);max-width:112px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .slot.filled{background:rgba(216,171,83,.055);border-color:rgba(216,171,83,.26)}
+  .slot.filled::before{opacity:1}
+
+  /* ---------- 演示模式提示 ---------- */
+  .notice{
+    margin:0 0 20px;padding:11px 14px;border-radius:11px;font-size:12.5px;line-height:1.65;
+    background:rgba(108,159,212,.08);border:1px solid rgba(108,159,212,.24);color:#c3d4e6;
+  }
+  .notice b{color:#e3edf7}
+  .notice summary{cursor:pointer;color:#9dbcdb;outline:none;font-size:12px}
+  .notice pre{
+    margin:10px 0 0;padding:12px;border-radius:8px;overflow:auto;
+    background:rgba(0,0,0,.35);border:1px solid var(--line);
+    font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:11.5px;line-height:1.7;color:#b9c6d6;
+  }
+
+  /* ---------- 弹窗 ---------- */
+  .mask{
+    position:fixed;inset:0;z-index:60;background:rgba(6,8,11,.72);
+    backdrop-filter:blur(6px);display:none;align-items:center;justify-content:center;padding:20px;
+  }
+  .mask.show{display:flex}
+  .modal{
+    width:100%;max-width:380px;background:#141821;border:1px solid var(--line-2);
+    border-radius:16px;padding:20px;box-shadow:0 24px 70px rgba(0,0,0,.6);
+  }
+  .modal h3{font-size:15px;font-weight:650;margin-bottom:3px}
+  .modal .sub{font-size:11.5px;color:var(--muted);margin-bottom:16px;display:block}
+  .field{margin-bottom:12px}
+  .field label{display:block;font-size:11.5px;color:var(--muted);margin-bottom:6px}
+  .field input{
+    width:100%;font:inherit;font-size:13.5px;color:var(--txt);
+    background:rgba(0,0,0,.3);border:1px solid var(--line-2);border-radius:9px;
+    padding:9px 11px;outline:none;transition:.16s;
+  }
+  .field input:focus{border-color:var(--gold);background:rgba(0,0,0,.45)}
+  .modal-foot{display:flex;gap:9px;margin-top:18px}
+  .modal-foot .btn{flex:1;justify-content:center;padding:9px 0}
+  .danger{color:#e08a7d;border-color:rgba(224,138,125,.3)}
+  .danger:hover{background:rgba(224,138,125,.12);border-color:rgba(224,138,125,.5)}
+
+  /* ---------- toast ---------- */
+  .toast{
+    position:fixed;left:50%;bottom:34px;transform:translate(-50%,20px);
+    background:#1b212c;border:1px solid var(--line-2);color:var(--txt);
+    font-size:13px;padding:10px 18px;border-radius:10px;z-index:90;
+    opacity:0;pointer-events:none;transition:.22s;box-shadow:0 12px 34px rgba(0,0,0,.5);
+  }
+  .toast.show{opacity:1;transform:translate(-50%,0)}
+
+  footer{max-width:1180px;margin:34px auto 0;padding:0 20px;font-size:11.5px;color:#5f6875;line-height:1.8}
+
+  @media (max-width:560px){
+    .head-inner{padding:12px 14px;gap:10px}
+    .brand h1{font-size:16px}
+    .head-right{gap:9px}
+    .sync{display:none}
+    main{padding:20px 14px 0}
+    .grid{grid-template-columns:1fr}
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="head-inner">
+    <div class="brand">
+      <h1><i class="dot"></i><span id="pageTitle">20人团名单</span></h1>
+      <p><span id="pageSub">Albion Online · 20-Man Roster</span></p>
+    </div>
+    <div class="head-right">
+      <div class="sync" id="syncPill"><i></i><span id="syncText">连接中…</span></div>
+      <div class="seated"><b id="seatedNum">0</b><span>/ <span id="totalNum">20</span> 已就位</span></div>
+      <button class="btn" id="copyBtn" type="button">复制名单</button>
+    </div>
+  </div>
+  <div class="bar-wrap"><div class="bar"><i id="barFill"></i></div></div>
+</header>
+
+<main>
+  <div class="notice" id="notice" style="display:none">
+    <b>当前为演示模式</b>：报名只保存在这台电脑的浏览器里，其他人看不到。想多人实时同步，把 <code>CONFIG.supabase</code> 里的地址和 Key 填上即可。
+    <details style="margin-top:7px">
+      <summary>点这里看接入步骤和建表 SQL</summary>
+      <pre>1. 打开 supabase.com 注册（免费），新建一个项目
+2. 项目里 SQL Editor 里执行下面这段：
+
+create table if not exists roster_signups (
+  slot text primary key,
+  player text not null,
+  note text default '',
+  updated_at timestamptz default now()
+);
+alter table roster_signups enable row level security;
+create policy "read"   on roster_signups for select using (true);
+create policy "insert" on roster_signups for insert with check (true);
+create policy "update" on roster_signups for update using (true);
+create policy "delete" on roster_signups for delete using (true);
+alter publication supabase_realtime add table roster_signups;
+
+3. 项目 Settings → API，复制 Project URL 和 anon public key
+4. 填进本文件 CONFIG.supabase 的 url / key，保存后刷新</pre>
+    </details>
+  </div>
+
+  <div class="toolbar">
+    <button class="tab active" data-filter="all" type="button">全部 <b id="cAll">0</b></button>
+    <button class="tab" data-filter="open" type="button">空缺 <b id="cOpen">0</b></button>
+    <button class="tab" data-filter="filled" type="button">已就位 <b id="cFilled">0</b></button>
+  </div>
+
+  <div id="groups"></div>
+
+  <footer>
+    <span>点击任意位置可以报名 / 取消报名。名单改动会实时同步给所有打开本页面的人。</span><br>
+    <span>本页面为非官方工具，与 Albion Online 及 Sandbox Interactive 无关。</span>
+  </footer>
+</main>
+
+<div class="mask" id="mask">
+  <div class="modal" role="dialog" aria-modal="true">
+    <h3 id="mTitle">报名</h3>
+    <span class="sub" id="mSub"></span>
+    <div class="field">
+      <label for="mName">游戏 ID</label>
+      <input id="mName" type="text" placeholder="填你的角色名" maxlength="24" autocomplete="off">
+    </div>
+    <div class="field">
+      <label for="mNote">备注（可选）</label>
+      <input id="mNote" type="text" placeholder="比如：只能打周二、缺装备" maxlength="40" autocomplete="off">
+    </div>
+    <div class="modal-foot">
+      <button class="btn ghost" id="mCancel" type="button">取消</button>
+      <button class="btn danger" id="mLeave" type="button" style="display:none">取消报名</button>
+      <button class="btn primary" id="mOk" type="button">确认报名</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* ==========================================================
+   ①  你要改的内容全在这里
+   ========================================================== */
+const CONFIG = {
+  title: '20人团名单',
+  subtitle: 'Albion Online · 20-Man Roster',
+
+  // 云同步：留空 = 演示模式（只有本机能看见报名）
+  supabase: {
+    url: '',        // 例：'https://abcdefgh.supabase.co'
+    key: '',        // 例：'eyJhbGciOi...'（anon public key）
+    table: 'roster_signups'
+  },
+
+  // 分组：想加/减组、改组名人数，直接改这个数组
+  groups: [
+    {
+      id: 'tank',
+      name: '坦克',
+      accent: '#d8ab53',
+      size: 4,
+      slots: [
+        { weapon: 'Heavy Mace',      tag: '带', note: '另带 Incubus Mace' },
+        { weapon: 'Heavy Mace',      tag: '带', note: '另带 Incubus Mace' },
+        { weapon: 'Hammer',          tag: '',   note: '任意锤' },
+        { weapon: 'Earthrune Staff', tag: '穿', note: 'Royal Armor' }
+      ]
+    },
+    {
+      id: 'dps',
+      name: '输出',
+      accent: '#cf6a5c',
+      size: 8,
+      slots: [
+        { weapon: 'Forge Hammers', tag: '穿', note: 'Royal Jacket · 带 PvE 武器' },
+        { weapon: '任意近战',       tag: '',   note: '近战位' },
+        { weapon: 'Lightcaller',     tag: '',   note: '' },
+        { weapon: 'Lightcaller',     tag: '',   note: '' },
+        { weapon: 'Lightcaller',     tag: '',   note: '' },
+        { weapon: 'Dawnsong',        tag: '',   note: '' },
+        { weapon: '手套',            tag: '',   note: '任意手套' },
+        { weapon: 'Shadowcaller',    tag: '',   note: '' }
+      ]
+    },
+    {
+      id: 'support',
+      name: '辅助',
+      accent: '#6c9fd4',
+      size: 4,
+      slots: [
+        { weapon: 'Rootbound Staff',    tag: '穿', note: 'Royal Armor · 带 Occult Staff' },
+        { weapon: 'Oathkeepers',        tag: '穿', note: 'Royal Jacket · 带 PvE 武器' },
+        { weapon: 'Evensong',           tag: '穿', note: 'Royal Jacket · 带 Occult Staff' },
+        { weapon: 'Great Arcane Staff', tag: '',   note: '' }
+      ]
+    },
+    {
+      id: 'healer',
+      name: '治疗',
+      accent: '#77bd8b',
+      size: 4,
+      slots: [
+        { weapon: 'Redemption Staff', tag: '带', note: 'Royal Robe' },
+        { weapon: 'Redemption Staff', tag: '带', note: 'Royal Robe' },
+        { weapon: 'Fallen Staff',     tag: '带', note: 'Royal Robe' },
+        { weapon: 'Blight Staff',     tag: '带', note: 'PvE 武器' }
+      ]
+    }
+  ]
+};
+/* ==========================================================
+   ②  以下是逻辑，一般不用动
+   ========================================================== */
+const LS_KEY = 'roster_signups_v1';
+const state = { signups:{}, filter:'all', mode:'demo', sb:null, current:null };
+
+const $ = id => document.getElementById(id);
+
+/* --- 把 CONFIG 展开成带唯一 key 的位置列表 --- */
+function buildSlots(){
+  const list = [];
+  CONFIG.groups.forEach(g=>{
+    const slots = g.slots || [];
+    for(let i=0;i<Math.max(g.size, slots.length);i++){
+      const s = slots[i] || { weapon:'待定', tag:'', note:'' };
+      list.push({ ...s, key:`${g.id}-${i+1}`, no:i+1, group:g });
+    }
+  });
+  return list;
+}
+const SLOTS = buildSlots();
+const SLOT_MAP = Object.fromEntries(SLOTS.map(s=>[s.key,s]));
+
+/* --- 渲染 --- */
+function render(){
+  $('pageTitle').textContent = CONFIG.title;
+  $('pageSub').textContent = CONFIG.subtitle;
+
+  const total = SLOTS.length;
+  const filled = SLOTS.filter(s=>state.signups[s.key]).length;
+  $('totalNum').textContent = total;
+  $('seatedNum').textContent = filled;
+  $('barFill').style.width = (total? filled/total*100 : 0) + '%';
+  $('cAll').textContent = total;
+  $('cOpen').textContent = total - filled;
+  $('cFilled').textContent = filled;
+
+  const wrap = $('groups');
+  wrap.innerHTML = '';
+
+  CONFIG.groups.forEach(g=>{
+    const mine = SLOTS.filter(s=>s.group.id===g.id);
+    const gFilled = mine.filter(s=>state.signups[s.key]).length;
+
+    const group = document.createElement('section');
+    group.className = 'group';
+
+    const head = document.createElement('div');
+    head.className = 'group-head';
+    head.innerHTML = `<h2 style="color:${g.accent}">${esc(g.name)}</h2>
+      <span class="pill">${gFilled}/${mine.length}</span>
+      <span class="rule"></span>`;
+    group.appendChild(head);
+
+    const grid = document.createElement('div');
+    grid.className = 'grid';
+
+    mine.forEach(s=>{
+      const rec = state.signups[s.key];
+      if(state.filter==='open' && rec) return;
+      if(state.filter==='filled' && !rec) return;
+
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'slot ' + (rec ? 'filled' : 'empty');
+      btn.style.setProperty('--accent', g.accent);
+      btn.dataset.key = s.key;
+
+      const iconHtml = s.icon
+        ? `<span class="num" style="padding:0;overflow:hidden"><img src="${esc(s.icon)}" alt="" style="width:100%;height:100%;object-fit:cover" onerror="this.remove()"></span>`
+        : `<span class="num">${String(s.no).padStart(2,'0')}</span>`;
+
+      btn.innerHTML = `
+        ${iconHtml}
+        <span class="info">
+          <span class="weapon">${esc(s.weapon)}</span>
+          <span class="meta">
+            ${s.tag ? `<span class="tag ${s.tag==='带'?'bring':''}">${esc(s.tag)}</span>` : ''}
+            <em>${esc(s.note || '')}</em>
+          </span>
+        </span>
+        <span class="status">
+          ${rec
+            ? `<span class="st-name">${esc(rec.player)}</span>${rec.note?`<span class="st-note">${esc(rec.note)}</span>`:''}`
+            : `<span class="st-open">OPEN</span>`}
+        </span>`;
+      btn.addEventListener('click', ()=>openModal(s.key));
+      grid.appendChild(btn);
+    });
+
+    group.appendChild(grid);
+    wrap.appendChild(group);
+  });
+}
+
+function esc(v){
+  return String(v==null?'':v).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+/* --- 弹窗 --- */
+function openModal(key){
+  const s = SLOT_MAP[key];
+  const rec = state.signups[key];
+  if(!s) return;
+  state.current = key;
+
+  $('mTitle').textContent = rec ? '修改报名' : '报名';
+  $('mSub').textContent = `${s.group.name} · 第 ${String(s.no).padStart(2,'0')} 位 · ${s.weapon}`;
+  $('mName').value = rec ? rec.player : '';
+  $('mNote').value = rec ? (rec.note||'') : '';
+  $('mLeave').style.display = rec ? 'inline-flex' : 'none';
+  $('mask').classList.add('show');
+  setTimeout(()=>$('mName').focus(), 60);
+}
+function closeModal(){ $('mask').classList.remove('show'); state.current = null; }
+
+/* --- 写入 / 删除 --- */
+async function saveSignup(key, player, note){
+  if(state.mode==='cloud'){
+    const { error } = await state.sb.from(CONFIG.supabase.table)
+      .upsert({ slot:key, player, note:note||'', updated_at:new Date().toISOString() }, { onConflict:'slot' });
+    if(error) throw error;
+    state.signups[key] = { slot:key, player, note:note||'' };
+  }else{
+    state.signups[key] = { slot:key, player, note:note||'' };
+    persistLocal();
+  }
+  render();
+}
+async function removeSignup(key){
+  if(state.mode==='cloud'){
+    const { error } = await state.sb.from(CONFIG.supabase.table).delete().eq('slot', key);
+    if(error) throw error;
+  }
+  delete state.signups[key];
+  if(state.mode!=='cloud') persistLocal();
+  render();
+}
+function persistLocal(){
+  try{ localStorage.setItem(LS_KEY, JSON.stringify(state.signups)); }catch(e){}
+}
+function loadLocal(){
+  try{ state.signups = JSON.parse(localStorage.getItem(LS_KEY) || '{}') || {}; }catch(e){ state.signups = {}; }
+}
+
+/* --- 云同步 --- */
+async function initCloud(){
+  const cfg = CONFIG.supabase || {};
+  if(!cfg.url || !cfg.key){
+    state.mode = 'demo';
+    loadLocal();
+    $('notice').style.display = 'block';
+    setSync(false, '本地模式');
+    render();
+    return;
+  }
+  try{
+    const { createClient } = await import('https://fastly.jsdelivr.net/npm/@supabase/supabase-js@2/+esm');
+    state.sb = createClient(cfg.url, cfg.key);
+    const { data, error } = await state.sb.from(cfg.table).select('*');
+    if(error) throw error;
+    state.signups = {};
+    (data||[]).forEach(r=>{ state.signups[r.slot] = r; });
+    state.mode = 'cloud';
+    setSync(true, '实时同步');
+    render();
+    state.sb.channel('roster-live')
+      .on('postgres_changes', { event:'*', schema:'public', table:cfg.table }, payload=>{
+        const row = payload.new || payload.old;
+        if(!row || !row.slot) return;
+        if(payload.eventType === 'DELETE') delete state.signups[row.slot];
+        else state.signups[row.slot] = payload.new;
+        render();
+      })
+      .subscribe();
+  }catch(err){
+    console.warn('[cloud] fallback to local:', err);
+    state.mode = 'demo';
+    loadLocal();
+    $('notice').style.display = 'block';
+    $('notice').querySelector('b').textContent = '云同步连接失败（已切到演示模式）';
+    setSync(false, '连接失败');
+    render();
+  }
+}
+function setSync(on, text){
+  const pill = $('syncPill');
+  pill.classList.toggle('on', !!on);
+  $('syncText').textContent = text;
+}
+
+/* --- 复制名单 --- */
+function copyList(){
+  const lines = [`${CONFIG.title}（${SLOTS.filter(s=>state.signups[s.key]).length}/${SLOTS.length}）`];
+  CONFIG.groups.forEach(g=>{
+    const mine = SLOTS.filter(s=>s.group.id===g.id);
+    lines.push('', `【${g.name}】`);
+    mine.forEach(s=>{
+      const rec = state.signups[s.key];
+      lines.push(`${String(s.no).padStart(2,'0')} ${s.weapon}${s.note?'（'+s.note+'）':''} → ${rec? rec.player : '空缺'}`);
+    });
+  });
+  const text = lines.join('\n');
+  const done = ()=>toast('名单已复制到剪贴板');
+  if(navigator.clipboard && window.isSecureContext){
+    navigator.clipboard.writeText(text).then(done).catch(()=>fallbackCopy(text, done));
+  }else{
+    fallbackCopy(text, done);
+  }
+}
+function fallbackCopy(text, cb){
+  const ta = document.createElement('textarea');
+  ta.value = text; ta.style.position='fixed'; ta.style.opacity='0';
+  document.body.appendChild(ta); ta.select();
+  try{ document.execCommand('copy'); cb(); }catch(e){ toast('复制失败，请手动选择'); }
+  ta.remove();
+}
+
+let toastTimer;
+function toast(msg){
+  const t = $('toast');
+  t.textContent = msg; t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(()=>t.classList.remove('show'), 2000);
+}
+
+/* --- 事件绑定 --- */
+document.querySelectorAll('.tab').forEach(tab=>{
+  tab.addEventListener('click', ()=>{
+    document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+    tab.classList.add('active');
+    state.filter = tab.dataset.filter;
+    render();
+  });
+});
+$('copyBtn').addEventListener('click', copyList);
+$('mCancel').addEventListener('click', closeModal);
+$('mask').addEventListener('click', e=>{ if(e.target === $('mask')) closeModal(); });
+document.addEventListener('keydown', e=>{ if(e.key === 'Escape') closeModal(); });
+
+$('mOk').addEventListener('click', async ()=>{
+  const name = $('mName').value.trim();
+  if(!name){ toast('先填个游戏 ID'); $('mName').focus(); return; }
+  const note = $('mNote').value.trim();
+  const key = state.current;
+  $('mOk').disabled = true;
+  try{
+    await saveSignup(key, name, note);
+    closeModal();
+    toast('报名成功');
+  }catch(err){
+    console.error(err);
+    toast('保存失败：' + (err.message || '请重试'));
+  }finally{ $('mOk').disabled = false; }
+});
+
+$('mLeave').addEventListener('click', async ()=>{
+  const key = state.current;
+  $('mLeave').disabled = true;
+  try{
+    await removeSignup(key);
+    closeModal();
+    toast('已取消报名');
+  }catch(err){
+    console.error(err);
+    toast('取消失败：' + (err.message || '请重试'));
+  }finally{ $('mLeave').disabled = false; }
+});
+
+/* --- 启动 --- */
+render();
+initCloud();
+</script>
+</body>
+</html>
